@@ -1257,7 +1257,9 @@ make:function(){for(var t=Math.max(1,type);t<=40;t++){try{var c=new QRCode(t,EC[
 getModuleCount:function(){return q.getModuleCount()},isDark:function(r,c){return q.isDark(r,c)},
 createDataURL:function(cell,margin){var n=q.getModuleCount(),s=(n+margin*2)*cell,cv=document.createElement("canvas");cv.width=cv.height=s;var x=cv.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,s,s);x.fillStyle="#000";
 for(var r=0;r<n;r++)for(var c=0;c<n;c++)if(q.isDark(r,c))x.fillRect((c+margin)*cell,(r+margin)*cell,cell,cell);return cv.toDataURL("image/png")}};return o}})();</script>
-<script src="core.js"></script>
+<script src="core.js?v=3"></script>
+<script>if(typeof TK==='undefined'||!TK.VERSION||TK.VERSION<3){document.addEventListener('DOMContentLoaded',()=>{document.body.innerHTML='<div style="padding:24px;font:16px Tahoma;direction:rtl;line-height:2">⚠️ فایل <b>core.js</b> این برنامه قدیمی است. فایل core.js را از بسته‌ی جدید جایگزین کنید (در هر سه مخزن یکسان است) و صفحه را دوباره باز کنید.</div>'})}</script>
+
 <style>
 :root{--p:#1e3a8a;--p2:#1e3a8a;--bg:#f1f5f4;--card:#fff;--tx:#0f172a;--mu:#64748b;--ln:#e2e8f0;--ok:#16a34a;--er:#dc2626;--wa:#d97706}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}

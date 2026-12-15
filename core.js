@@ -200,6 +200,6 @@ function bump(k){S.mine.st[k]=(S.mine.st[k]||0)+1;persist()}
 function setName(n){S.mine.name=n.trim();S.mineDirty=true;persist();schedPush(true)}
 function setAct(t){if(S.mine&&S.mine.act!==t){S.mine.act=t;persist()}}
 function findTicket(id){for(const e of events()){const t=e.tickets[id];if(t&&!t.del)return{e,t}}return null}
-return{S,LS,esc,rnd,fa2en,nz,toFa,okNid,sig,init,login,discover,verify,wipe,authLost,stop,start,sync,pullChecks,pullEvents,setStatus,events,tickets,
+return{VERSION:3,S,LS,esc,rnd,fa2en,nz,toFa,okNid,sig,init,login,discover,verify,wipe,authLost,stop,start,sync,pullChecks,pullEvents,setStatus,events,tickets,
  newEvent,setMeta,delEvent,addTicket,delTicket,delAll,resetEntry,resetAll,resetDev,devEntries,entryMap,entryOf,devices,markEntry,bump,setName,setAct,findTicket,mergeEvent,b64,unb64,ONLINE_MS}
 })();
