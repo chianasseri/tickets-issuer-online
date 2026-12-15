@@ -1257,8 +1257,8 @@ make:function(){for(var t=Math.max(1,type);t<=40;t++){try{var c=new QRCode(t,EC[
 getModuleCount:function(){return q.getModuleCount()},isDark:function(r,c){return q.isDark(r,c)},
 createDataURL:function(cell,margin){var n=q.getModuleCount(),s=(n+margin*2)*cell,cv=document.createElement("canvas");cv.width=cv.height=s;var x=cv.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,s,s);x.fillStyle="#000";
 for(var r=0;r<n;r++)for(var c=0;c<n;c++)if(q.isDark(r,c))x.fillRect((c+margin)*cell,(r+margin)*cell,cell,cell);return cv.toDataURL("image/png")}};return o}})();</script>
-<script src="core.js?v=3"></script>
-<script>if(typeof TK==='undefined'||!TK.VERSION||TK.VERSION<3){document.addEventListener('DOMContentLoaded',()=>{document.body.innerHTML='<div style="padding:24px;font:16px Tahoma;direction:rtl;line-height:2">⚠️ فایل <b>core.js</b> این برنامه قدیمی است. فایل core.js را از بسته‌ی جدید جایگزین کنید (در هر سه مخزن یکسان است) و صفحه را دوباره باز کنید.</div>'})}</script>
+<script src="core.js?v=4"></script>
+<script>if(typeof TK==='undefined'||!TK.VERSION||TK.VERSION<4){document.addEventListener('DOMContentLoaded',()=>{document.body.innerHTML='<div style="padding:24px;font:16px Tahoma;direction:rtl;line-height:2">⚠️ فایل <b>core.js</b> این برنامه قدیمی است. فایل core.js را از بسته‌ی جدید جایگزین کنید (در هر سه مخزن یکسان است) و صفحه را دوباره باز کنید.</div>'})}</script>
 
 <style>
 :root{--p:#1e3a8a;--p2:#1e3a8a;--bg:#f1f5f4;--card:#fff;--tx:#0f172a;--mu:#64748b;--ln:#e2e8f0;--ok:#16a34a;--er:#dc2626;--wa:#d97706}
@@ -1336,6 +1336,7 @@ nav a{flex:1;text-align:center;padding:9px 0 7px;font-size:12px;color:var(--mu);
 <div id="newev" style="display:none;margin-top:8px"><input id="nn" placeholder="نام رویداد"><div class="row"><input id="nd" placeholder="تاریخ مراسم (مثلاً ۱۴۰۵/۰۲/۱۰)"><input id="nt" type="time"></div>
 <div class="row"><button onclick="makeEvent()">✅ ایجاد</button><button class="g" onclick="$('#newev').style.display='none'">انصراف</button></div></div>
 <div id="evinfo" style="margin-top:8px"><div class="row"><input id="date" placeholder="تاریخ مراسم" oninput="metaChg()"><input id="time" type="time" oninput="metaChg()"></div>
+<label class="hint">قوانین و مقررات (اختیاری — چند جمله؛ روی بلیت، ریز زیر لوگو چاپ می‌شود)</label><textarea id="rules" maxlength="500" style="direction:rtl;font-size:14px;min-height:90px" placeholder="مثلاً: ورود با بلیت فقط یک‌بار مجاز است. …" oninput="metaChg()"></textarea>
 <button class="r" style="width:100%;margin-top:6px" onclick="delAll()">🧹 حذف همه‌ی بلیت‌های این رویداد</button></div></section>
 <section><h3>🔐 اتصال و توکن</h3><p class="hint" id="conn"></p>
 <p class="hint">همین توکن را در برنامه‌ی کنترل و برنامه‌ی مادر هم وارد کنید. اگر توکن را در GitHub حذف کنید، همه‌ی برنامه‌ها خودکار قفل می‌شوند و اطلاعات از گوشی‌ها پاک می‌شود.</p>
@@ -1384,7 +1385,7 @@ function makeEvent(){const name=$('#nn').value.trim();if(!name)return toast('ن�
 async function delEvent(){const e=cur();if(!e)return;if(!await ask('رویداد «'+e.title+'» و همه‌ی بلیت‌هایش برای همه‌ی دستگاه‌ها حذف شود؟'))return;
  TK.delEvent(e.eid);active=null;autoSel();render();toast('رویداد حذف شد')}
 async function delAll(){const e=cur();if(!e)return;const n=TK.tickets(e).length;if(!n)return;if(!await ask('همه‌ی '+toFa(n)+' بلیت این رویداد حذف شود؟'))return;TK.delAll(e.eid);render();toast('همه‌ی بلیت‌ها حذف شد')}
-function metaChg(){const e=cur();if(e)TK.setMeta(e.eid,{date:$('#date').value,time:$('#time').value})}
+function metaChg(){const e=cur();if(e)TK.setMeta(e.eid,{date:$('#date').value,time:$('#time').value,rules:$('#rules').value})}
 
 /* ---------- بلیت ---------- */
 async function addTicket(){const e=cur();if(!e)return toast('اول یک رویداد بسازید یا انتخاب کنید');
@@ -1402,8 +1403,13 @@ async function renderTicket(t,e){
  const W=1600,H=800,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
  x.fillStyle='#fff';x.fillRect(0,0,W,H);
  x.strokeStyle='#111';x.lineWidth=8;x.strokeRect(14,14,W-28,H-28);
- const lw=640,s=lw/LOGO.w,lh=LOGO.h*s;
- x.save();x.translate(40,(H-lh)/2);x.scale(s,s);x.fillStyle='#000';x.fill(new Path2D(LOGO.d),'evenodd');x.restore();
+ const rules=String(e.rules||'').trim();let lw=640,lines=[],fz=14;const LH=1.55,GAP=36;
+ if(rules){x.direction='rtl';const wrap=z=>{x.font='normal '+z+'px '+FONT;const out=[];for(const para of rules.split(/\n+/)){let cur='';for(const w of para.split(/\s+/).filter(Boolean)){const tt=cur?cur+' '+w:w;if(cur&&x.measureText(tt).width>600){out.push(cur);cur=w}else cur=tt}if(cur)out.push(cur)}return out};
+  for(fz=22;fz>=14;fz-=2){lines=wrap(fz);lw=Math.min(640,(700-lines.length*fz*LH-GAP)*LOGO.w/LOGO.h);if(lw>=420)break}
+  lw=Math.max(lw,200)}
+ const s=lw/LOGO.w,lh=LOGO.h*s,th=lines.length*fz*LH,y0=(H-(lh+(lines.length?GAP+th:0)))/2;
+ x.save();x.translate(40+(640-lw)/2,y0);x.scale(s,s);x.fillStyle='#000';x.fill(new Path2D(LOGO.d),'evenodd');x.restore();
+ if(lines.length){x.fillStyle='#333';x.font='normal '+fz+'px '+FONT;x.textAlign='center';x.textBaseline='middle';x.direction='rtl';lines.forEach((l,i)=>x.fillText(l,360,y0+lh+GAP+(i+.5)*fz*LH))}
  x.save();x.strokeStyle='#999';x.lineWidth=3;x.setLineDash([14,10]);
  [705,1160].forEach(px=>{x.beginPath();x.moveTo(px,50);x.lineTo(px,H-50);x.stroke()});x.restore();
  x.textAlign='center';x.textBaseline='middle';x.direction='rtl';
@@ -1451,7 +1457,7 @@ function render(){if($('#app').style.display==='none')return;autoSel();const sel
  sel.disabled=!L.length;$('#delev').disabled=!e;$('#evinfo').style.display=e?'':'none';$('#pi').style.display=e?'':'none';
  const M=e?TK.entryMap(e.eid):new Map(),T=TK.tickets(e),u=T.filter(t=>M.has(t.id)).length;
  $('#s1').textContent=toFa(T.length);$('#s2').textContent=toFa(u);$('#s3').textContent=toFa(T.length-u);
- if(e)[['date',e.date],['time',e.time]].forEach(([k,v])=>{const x=$('#'+k);if(x&&document.activeElement!==x)x.value=v||''});
+ if(e)[['date',e.date],['time',e.time],['rules',e.rules]].forEach(([k,v])=>{const x=$('#'+k);if(x&&document.activeElement!==x)x.value=v||''});
  
  const q=nz($('#q').value.trim());
  const F=T.filter(t=>(!q||nz(t.fn+' '+t.ln+t.nid).includes(q))&&(filt==='all'||(filt==='in')===M.has(t.id)));

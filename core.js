@@ -98,7 +98,7 @@ function authLost(msg){wipe();S.onAuthLost(msg||'دسترسی توکن قطع ش
 
 /* ---- ادغام رویداد (فقط مادر روی آن می‌نویسد؛ ادغام برای هم‌زمانی چند گوشیِ مادر) ---- */
 function mergeEvent(a,b){if(!a)return b;if(!b)return a;const p=(a.mu||0)>=(b.mu||0)?a:b;
- const m={eid:a.eid,secret:a.secret||b.secret,title:p.title,date:p.date,time:p.time,mu:p.mu||0,created:Math.min(a.created||Infinity,b.created||Infinity),updated:Math.max(a.updated||0,b.updated||0),deleted:!!(a.deleted||b.deleted),ra:Math.max(a.ra||0,b.ra||0),rd:{},tickets:{}};
+ const m=Object.assign({},p,{eid:a.eid,secret:a.secret||b.secret,mu:p.mu||0,created:Math.min(a.created||Infinity,b.created||Infinity),updated:Math.max(a.updated||0,b.updated||0),deleted:!!(a.deleted||b.deleted),ra:Math.max(a.ra||0,b.ra||0),rd:{},tickets:{}});
  for(const d of new Set([...Object.keys(a.rd||{}),...Object.keys(b.rd||{})]))m.rd[d]=Math.max((a.rd||{})[d]||0,(b.rd||{})[d]||0);
  for(const id of new Set([...Object.keys(a.tickets||{}),...Object.keys(b.tickets||{})])){const x=(a.tickets||{})[id],y=(b.tickets||{})[id];
   if(!x||!y){m.tickets[id]=x||y;continue}
@@ -173,6 +173,7 @@ function newEvent(o){const eid=rnd(8);S.data[eid]={eid,title:o.title,date:o.date
 function setMeta(eid,m){Object.assign(S.data[eid],m,{mu:now()});touch(eid)}
 function delEvent(eid){const e=S.data[eid];e.deleted=true;e.tickets={};touch(eid)}
 function addTicket(eid,t){t.ts=now();S.data[eid].tickets[t.id]=t;touch(eid)}
+function addTickets(eid,arr){const e=S.data[eid],t0=now();arr.forEach((t,i)=>{t.ts=t0+i;e.tickets[t.id]=t});touch(eid,true)}
 function delTicket(eid,id){const t=S.data[eid].tickets[id];if(t){t.del=1;touch(eid)}}
 function delAll(eid){for(const t of Object.values(S.data[eid].tickets))t.del=1;touch(eid)}
 /* لغو ورودِ ثبت‌شده (فقط مادر): ورودهای قبل از این لحظه نادیده گرفته می‌شوند */
@@ -200,6 +201,6 @@ function bump(k){S.mine.st[k]=(S.mine.st[k]||0)+1;persist()}
 function setName(n){S.mine.name=n.trim();S.mineDirty=true;persist();schedPush(true)}
 function setAct(t){if(S.mine&&S.mine.act!==t){S.mine.act=t;persist()}}
 function findTicket(id){for(const e of events()){const t=e.tickets[id];if(t&&!t.del)return{e,t}}return null}
-return{VERSION:3,S,LS,esc,rnd,fa2en,nz,toFa,okNid,sig,init,login,discover,verify,wipe,authLost,stop,start,sync,pullChecks,pullEvents,setStatus,events,tickets,
- newEvent,setMeta,delEvent,addTicket,delTicket,delAll,resetEntry,resetAll,resetDev,devEntries,entryMap,entryOf,devices,markEntry,bump,setName,setAct,findTicket,mergeEvent,b64,unb64,ONLINE_MS}
+return{VERSION:4,S,LS,esc,rnd,fa2en,nz,toFa,okNid,sig,init,login,discover,verify,wipe,authLost,stop,start,sync,pullChecks,pullEvents,setStatus,events,tickets,
+ newEvent,setMeta,delEvent,addTicket,addTickets,delTicket,delAll,resetEntry,resetAll,resetDev,devEntries,entryMap,entryOf,devices,markEntry,bump,setName,setAct,findTicket,mergeEvent,b64,unb64,ONLINE_MS}
 })();
