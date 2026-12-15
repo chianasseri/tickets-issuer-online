@@ -8,6 +8,10 @@
 const TK=(()=>{
 const enc=new TextEncoder(),dec=new TextDecoder();
 const REPO='tickets-data',ONLINE_MS=150000;
+const SERVICES=[{k:'food',en:'FOOD',n:'غذا',i:'🍽',c:'#b45309'},{k:'tea',en:'TEA',n:'چای',i:'🍵',c:'#15803d'},{k:'nescafe',en:'NESCAFE',n:'نسکافه',i:'☕',c:'#78350f'},{k:'fruit',en:'FRUIT',n:'میوه',i:'🍎',c:'#dc2626'},{k:'icecream',en:'ICE CREAM',n:'بستنی',i:'🍦',c:'#0891b2'},{k:'sweets',en:'SWEETS',n:'شیرینی',i:'🍪',c:'#c026d3'},{k:'dessert',en:'DESSERT',n:'دسر',i:'🍮',c:'#7c3aed'}];
+const svName=k=>(SERVICES.find(x=>x.k===k)||{n:k}).n;
+const svOf=(t,e)=>Array.isArray(t.sv)?t.sv:((e&&e.svc)||[]);
+const isDev=()=>ROLE==='check'||ROLE==='food';
 let ROLE='mother';
 const LS=(k,v)=>{try{if(v===undefined){const s=localStorage.getItem(k);return s==null?null:JSON.parse(s)}if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v))}catch(e){}return null};
 /* ---- ابزار ---- */
@@ -26,14 +30,14 @@ const canon=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)
 
 /* ---- وضعیت ---- */
 const S={creds:LS('tk-creds'),data:LS('tk-data')||{},shas:LS('tk-shas')||{},checks:LS('tk-checks')||{},cshas:LS('tk-cshas')||{},
- pres:LS('tk-pres')||{},pshas:LS('tk-pshas')||{},dirty:new Set(LS('tk-dirty')||[]),mine:null,mineDirty:!!LS('tk-minedirty'),msha:LS('tk-msha')||{c:'',p:''},
+ pres:LS('tk-pres')||{},serves:LS('tk-serves')||{},sshas:LS('tk-sshas')||{},pshas:LS('tk-pshas')||{},dirty:new Set(LS('tk-dirty')||[]),mine:null,mineDirty:!!LS('tk-minedirty'),msha:LS('tk-msha')||{c:'',p:''},
  last:LS('tk-last')||0,status:'idle',msg:'',onChange(){},onStatus(){},onAuthLost(){}};
-function persist(){LS('tk-data',S.data);LS('tk-shas',S.shas);LS('tk-checks',S.checks);LS('tk-cshas',S.cshas);LS('tk-pres',S.pres);LS('tk-pshas',S.pshas);
+function persist(){LS('tk-data',S.data);LS('tk-shas',S.shas);LS('tk-checks',S.checks);LS('tk-cshas',S.cshas);LS('tk-pres',S.pres);LS('tk-serves',S.serves);LS('tk-sshas',S.sshas);LS('tk-pshas',S.pshas);
  LS('tk-dirty',[...S.dirty]);LS('tk-minedirty',S.mineDirty?1:0);LS('tk-msha',S.msha);LS('tk-last',S.last);if(S.mine)LS('tk-mine',S.mine)}
 function setStatus(s,m){S.status=s;S.msg=m||'';S.onStatus(s,m||'')}
 function init(role){ROLE=role;
- if(role==='check'){let m=LS('tk-mine');if(!m||!m.dev){m={dev:LS('tk-dev')||rnd(10),name:'',act:'',ev:{},st:{ok:0,dup:0,bad:0}}}
-  LS('tk-dev',m.dev);m.ev=m.ev||{};m.st=m.st||{ok:0,dup:0,bad:0};S.mine=m}}
+ if(role==='check'||role==='food'){let m=LS('tk-mine');if(!m||!m.dev){m={dev:LS('tk-dev')||rnd(10),name:'',act:'',ev:{},sv:{},st:{ok:0,dup:0,bad:0}}}
+  LS('tk-dev',m.dev);m.ev=m.ev||{};m.sv=m.sv||{};m.st=m.st||{ok:0,dup:0,bad:0};S.mine=m}}
 
 /* ---- GitHub ---- */
 const apiBase=()=>LS('tk-api')||'https://api.github.com';
@@ -74,15 +78,15 @@ async function verify(c){let r;try{r=await gh('GET',repo(c),null,{creds:c})}catc
  if(r.s!==200)return{ok:false,why:'خطای GitHub: '+r.s};
  if(r.j.private!==true)return{ok:false,why:'این مخزن عمومی (Public) است! برای حفظ اطلاعات مشتریان باید مخزن Private باشد.'};
  let w;const base=repo(c)+'/contents/';
- if(ROLE!=='check'){let sha;try{const g=await gh('GET',base+'meta.json',null,{creds:c});if(g.s===200)sha=g.j.sha}catch(e){}
+ if(!isDev()){let sha;try{const g=await gh('GET',base+'meta.json',null,{creds:c});if(g.s===200)sha=g.j.sha}catch(e){}
   const body={message:'check',content:b64(enc.encode(JSON.stringify({app:'tickets',t:now()})))};if(sha)body.sha=sha;w=await gh('PUT',base+'meta.json',body,{creds:c})}
  else{const dev=S.mine.dev;let sha;try{const g=await gh('GET',base+'presence/'+dev+'.json',null,{creds:c});if(g.s===200)sha=g.j.sha}catch(e){}
-  const body={message:'hello',content:b64(enc.encode(JSON.stringify({dev,name:S.mine.name||'',seen:now(),st:S.mine.st})))};if(sha)body.sha=sha;w=await gh('PUT',base+'presence/'+dev+'.json',body,{creds:c});
+  const body={message:'hello',content:b64(enc.encode(JSON.stringify({dev,name:S.mine.name||'',kind:ROLE,seen:now(),st:S.mine.st})))};if(sha)body.sha=sha;w=await gh('PUT',base+'presence/'+dev+'.json',body,{creds:c});
   if(w.s===200||w.s===201)S.msha.p=w.j.content.sha}
  if(w.s!==200&&w.s!==201)return{ok:false,why:'توکن اجازه‌ی نوشتن ندارد. دسترسی Contents باید «Read and write» باشد. (HTTP '+w.s+')'};
  return{ok:true}}
-function resetData(){S.data={};S.shas={};S.checks={};S.cshas={};S.pres={};S.pshas={};S.dirty=new Set();S.msha={c:'',p:''};S.last=0;
- if(S.mine){S.mine.ev={};S.mine.st={ok:0,dup:0,bad:0};S.mineDirty=false}Object.keys(ET).forEach(k=>delete ET[k]);persist()}
+function resetData(){S.data={};S.shas={};S.checks={};S.cshas={};S.pres={};S.pshas={};S.serves={};S.sshas={};S.dirty=new Set();S.msha={c:'',p:''};S.last=0;
+ if(S.mine){S.mine.ev={};S.mine.sv={};S.mine.st={ok:0,dup:0,bad:0};S.mineDirty=false}Object.keys(ET).forEach(k=>delete ET[k]);persist()}
 async function login(token,manualRepo){token=String(token||'').trim().replace(/\s+/g,'');if(!token)throw new Error('توکن را وارد کنید.');
  let c;const m=String(manualRepo||'').trim().match(/^(?:https?:\/\/github\.com\/)?([^\/\s]+)\/([^\/\s?#]+?)(?:\.git)?\/?$/);
  if(m)c={o:m[1],r:m[2],t:token};else c=await discover(token);
@@ -90,9 +94,9 @@ async function login(token,manualRepo){token=String(token||'').trim().replace(/\
  const prev=LS('tk-repo');if(prev&&prev!==c.o+'/'+c.r)resetData();
  LS('tk-repo',c.o+'/'+c.r);S.creds=c;LS('tk-creds',c);persist();return c}
 function stop(){clearInterval(timer);timer=null;clearTimeout(ftm)}
-function wipe(){stop();S.creds=null;for(const k of['tk-creds','tk-data','tk-shas','tk-checks','tk-cshas','tk-pres','tk-pshas','tk-dirty','tk-mine','tk-minedirty','tk-msha','tk-last','tk-repo','tk-active'])LS(k,null);
- S.data={};S.shas={};S.checks={};S.cshas={};S.pres={};S.pshas={};S.dirty=new Set();S.mineDirty=false;S.msha={c:'',p:''};S.last=0;
- if(ROLE==='check'){const d=LS('tk-dev')||rnd(10);S.mine={dev:d,name:'',act:'',ev:{},st:{ok:0,dup:0,bad:0}}}Object.keys(ET).forEach(k=>delete ET[k])}
+function wipe(){stop();S.creds=null;for(const k of['tk-creds','tk-data','tk-shas','tk-checks','tk-cshas','tk-pres','tk-pshas','tk-serves','tk-sshas','tk-dirty','tk-mine','tk-minedirty','tk-msha','tk-last','tk-repo','tk-active'])LS(k,null);
+ S.data={};S.shas={};S.checks={};S.cshas={};S.pres={};S.pshas={};S.serves={};S.sshas={};S.dirty=new Set();S.mineDirty=false;S.msha={c:'',p:''};S.last=0;
+ if(isDev()){const d=LS('tk-dev')||rnd(10);S.mine={dev:d,name:'',act:'',ev:{},sv:{},st:{ok:0,dup:0,bad:0}}}Object.keys(ET).forEach(k=>delete ET[k])}
 /* دسترسی قطع شد (توکن حذف/باطل شد): همه‌چیز از این گوشی پاک می‌شود */
 function authLost(msg){wipe();S.onAuthLost(msg||'دسترسی توکن قطع شد.')}
 
@@ -109,13 +113,17 @@ function mergeEvent(a,b){if(!a)return b;if(!b)return a;const p=(a.mu||0)>=(b.mu|
 async function pullEvents(){const l=await list('events');if(l===null)return;let ch=false;const seen=new Set();
  for(const f of l){if(!/^[a-z0-9]{4,20}\.json$/.test(f.name))continue;const eid=f.name.slice(0,-5);seen.add(eid);if(S.shas[eid]===f.sha)continue;
   const ev=await getJson(repo()+'/contents/events/'+f.name);if(!ev||ev.eid!==eid||typeof ev.secret!=='string'||typeof ev.tickets!=='object')continue;
-  if(ROLE!=='check'){S.data[eid]=mergeEvent(S.data[eid],ev);if(canon(S.data[eid])!==canon(ev))S.dirty.add(eid)}else S.data[eid]=ev;
+  if(!isDev()){S.data[eid]=mergeEvent(S.data[eid],ev);if(canon(S.data[eid])!==canon(ev))S.dirty.add(eid)}else S.data[eid]=ev;
   S.shas[eid]=f.sha;ch=true}
- if(ROLE==='check')for(const eid of Object.keys(S.data))if(!seen.has(eid)){delete S.data[eid];delete S.shas[eid];ch=true}
+ if(isDev())for(const eid of Object.keys(S.data))if(!seen.has(eid)){delete S.data[eid];delete S.shas[eid];ch=true}
  persist();if(ch)S.onChange()}
 async function pullChecks(){const l=await list('checks');if(l===null)return;let ch=false;
  for(const f of l){const m=f.name.match(/^([a-z0-9]{6,20})\.json$/);if(!m)continue;const dev=m[1];if(ROLE==='check'&&dev===S.mine.dev)continue;if(S.cshas[dev]===f.sha)continue;
   const d=await getJson(repo()+'/contents/checks/'+f.name);if(!d||d.dev!==dev||typeof d.ev!=='object')continue;S.checks[dev]=d;S.cshas[dev]=f.sha;ch=true}
+ persist();if(ch)S.onChange()}
+async function pullServes(){const l=await list('serves');if(l===null)return;let ch=false;
+ for(const f of l){const m=f.name.match(/^([a-z0-9]{6,20})\.json$/);if(!m)continue;const dev=m[1];if(ROLE==='food'&&dev===S.mine.dev)continue;if(S.sshas[dev]===f.sha)continue;
+  const d=await getJson(repo()+'/contents/serves/'+f.name);if(!d||d.dev!==dev||typeof d.sv!=='object')continue;S.serves[dev]=d;S.sshas[dev]=f.sha;ch=true}
  persist();if(ch)S.onChange()}
 async function pullPres(){const l=await list('presence');if(l===null)return;let ch=false;
  for(const f of l){const m=f.name.match(/^([a-z0-9]{6,20})\.json$/);if(!m)continue;const dev=m[1];if(S.pshas[dev]===f.sha)continue;
@@ -132,14 +140,14 @@ async function pushEvent(eid){const R=repo();for(let a=0;a<5;a++){const ev=S.dat
  throw new Error('تداخل در ذخیره؛ کمی بعد دوباره تلاش می‌شود')}
 async function flushEvents(){for(const eid of [...S.dirty]){S.dirty.delete(eid);try{await pushEvent(eid)}catch(e){S.dirty.add(eid);persist();throw e}}persist()}
 /* ---- ارسال: کنترل ← ورودها و حضور ---- */
-async function putMine(kind,obj){const R=repo(),dev=S.mine.dev,path=R+'/contents/'+(kind==='c'?'checks':'presence')+'/'+dev+'.json';
+async function putMine(kind,obj){const R=repo(),dev=S.mine.dev,path=R+'/contents/'+(kind==='c'?(ROLE==='food'?'serves':'checks'):'presence')+'/'+dev+'.json';
  let r=await putJson(path,obj,S.msha[kind]||undefined);
  if(r.s===409||r.s===422){const g=await gh('GET',path);r=await putJson(path,obj,g.s===200?g.j.sha:undefined)}
  if(r.s!==200&&r.s!==201)throw httpErr(r);S.msha[kind]=r.j.content.sha}
 let lastPres=0;
 async function flushMine(force){const m=S.mine;
- if(S.mineDirty){const snap=canon(m.ev);await putMine('c',{dev:m.dev,name:m.name,ev:m.ev});if(canon(m.ev)===snap)S.mineDirty=false;persist()}
- if(force||now()-lastPres>55000){await putMine('p',{dev:m.dev,name:m.name,act:m.act||'',seen:now(),st:m.st});lastPres=now();persist()}}
+ if(S.mineDirty){const fd=ROLE==='food'?'sv':'ev',snap=canon(m[fd]);await putMine('c',ROLE==='food'?{dev:m.dev,name:m.name,sv:m.sv}:{dev:m.dev,name:m.name,ev:m.ev});if(canon(m[fd])===snap)S.mineDirty=false;persist()}
+ if(force||now()-lastPres>55000){await putMine('p',{dev:m.dev,name:m.name,kind:ROLE,act:m.act||'',seen:now(),st:m.st});lastPres=now();persist()}}
 
 /* ---- چرخه‌ی همگام‌سازی ---- */
 let busy=false,rerun=false,slow=false,timer=null,ftm=null;
@@ -153,15 +161,15 @@ async function cycle(mode){if(!S.creds)return;if(busy){rerun=(mode==='push'&&rer
   if(r.s!==304&&r.s!==200)throw httpErr(r);
   if(r.s===200&&r.j.private!==true){setStatus('error','مخزن عمومی (Public) شده است! فوراً آن را Private کنید.');return}
   if(S.dirty.size||S.mineDirty)setStatus('syncing');
-  if(ROLE!=='check'){if(S.dirty.size)await flushEvents();if(mode!=='push'){await pullEvents();await pullChecks();if(ROLE==='mother')await pullPres();if(S.dirty.size)await flushEvents()}}
-  else{await flushMine(mode==='first');if(mode!=='push'){await pullEvents();await pullChecks()}}
+  if(!isDev()){if(S.dirty.size)await flushEvents();if(mode!=='push'){await pullEvents();await pullChecks();if(ROLE==='mother'){await pullServes();await pullPres()}if(S.dirty.size)await flushEvents()}}
+  else{await flushMine(mode==='first');if(mode!=='push'){await pullEvents();if(ROLE==='food')await pullServes();else await pullChecks()}}
   S.last=now();persist();slow=false;setStatus('ok')
  }catch(e){fail(e)}finally{busy=false;
   if(rerun&&S.creds){const m=rerun;rerun=false;setTimeout(()=>cycle(m),60)}
   else if((S.dirty.size||S.mineDirty)&&S.creds&&S.status!=='auth'){clearTimeout(ftm);ftm=setTimeout(()=>cycle('push'),slow?60000:5000)}}}
 const sync=()=>cycle('full');
 function schedPush(fast){clearTimeout(ftm);ftm=setTimeout(()=>cycle('push'),fast?600:1500)}
-function start(){stop();if(!S.creds)return;cycle(ROLE==='check'?'first':'full');timer=setInterval(()=>{if(!document.hidden)cycle('full')},ROLE==='check'?20000:15000)}
+function start(){stop();if(!S.creds)return;cycle(isDev()?'first':'full');timer=setInterval(()=>{if(!document.hidden)cycle('full')},isDev()?20000:15000)}
 addEventListener('online',()=>{if(S.creds)cycle('full')});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.creds)cycle('full')});
 
@@ -192,15 +200,23 @@ function devEntries(eid,dev){const e=S.data[eid],d=S.checks[dev],o=d&&d.ev&&d.ev
  for(const id in o){const t=e.tickets[id];if(t&&!t.del&&okAt(e,t,dev,o[id]))L.push({id,at:o[id],t})}return L.sort((a,b)=>b.at-a.at)}
 function entryOf(eid,id){const e=S.data[eid],t=e&&e.tickets[id];if(!t)return null;let best=null;
  for(const d of srcs()){const at=d.ev&&d.ev[eid]&&d.ev[eid][id];if(at&&okAt(e,t,d.dev,at)&&(!best||at<best.at))best={at,dev:d.dev,name:devName(d)}}return best}
-function devices(){const L={};for(const d of Object.values(S.pres))L[d.dev]={dev:d.dev,name:d.name||'',seen:d.seen||0,act:d.act||'',st:d.st||{ok:0,dup:0,bad:0}};
- for(const d of Object.values(S.checks))if(!L[d.dev])L[d.dev]={dev:d.dev,name:d.name||'',seen:0,act:'',st:{ok:0,dup:0,bad:0}};
+function devices(){const L={};for(const d of Object.values(S.pres))L[d.dev]={dev:d.dev,name:d.name||'',kind:d.kind||'check',seen:d.seen||0,act:d.act||'',st:d.st||{ok:0,dup:0,bad:0}};
+ for(const d of Object.values(S.serves))if(!L[d.dev])L[d.dev]={dev:d.dev,name:d.name||'',kind:'food',seen:0,act:'',st:{ok:0,dup:0,bad:0}};
+ for(const d of Object.values(S.checks))if(!L[d.dev])L[d.dev]={dev:d.dev,name:d.name||'',kind:'check',seen:0,act:'',st:{ok:0,dup:0,bad:0}};
  return Object.values(L).map(x=>Object.assign(x,{online:now()-x.seen<ONLINE_MS,name:x.name||devName({dev:x.dev})})).sort((a,b)=>(b.online-a.online)||(b.seen-a.seen))}
 /* ---- عملیات روی داده (کنترل) ---- */
 function markEntry(eid,id){const m=S.mine;(m.ev[eid]=m.ev[eid]||{})[id]=now();S.mineDirty=true;persist();S.onChange();schedPush(true)}
 function bump(k){S.mine.st[k]=(S.mine.st[k]||0)+1;persist()}
 function setName(n){S.mine.name=n.trim();S.mineDirty=true;persist();schedPush(true)}
 function setAct(t){if(S.mine&&S.mine.act!==t){S.mine.act=t;persist()}}
+const sSrcs=()=>{const a=Object.values(S.serves);if(ROLE==='food'&&S.mine)a.push(S.mine);return a};
+function serveMap(eid,key){const e=S.data[eid],m=new Map();if(!e)return m;
+ for(const d of sSrcs()){const o=d.sv&&d.sv[eid]&&d.sv[eid][key];if(!o)continue;for(const id in o){const t=e.tickets[id];if(!t||t.del)continue;const at=o[id],p=m.get(id);if(!p||at<p.at)m.set(id,{at,dev:d.dev,name:devName(d)})}}return m}
+function servedOf(eid,key,id){let best=null;for(const d of sSrcs()){const at=d.sv&&d.sv[eid]&&d.sv[eid][key]&&d.sv[eid][key][id];if(at&&(!best||at<best.at))best={at,dev:d.dev,name:devName(d)}}return best}
+function devServeCounts(eid,dev){const e=S.data[eid],d=S.serves[dev],r={};if(!e||!d||!d.sv||!d.sv[eid])return r;for(const k in d.sv[eid])r[k]=Object.keys(d.sv[eid][k]).filter(id=>e.tickets[id]&&!e.tickets[id].del).length;return r}
+function markServe(eid,key,id){const m=S.mine;m.sv[eid]=m.sv[eid]||{};m.sv[eid][key]=m.sv[eid][key]||{};m.sv[eid][key][id]=now();S.mineDirty=true;persist();S.onChange();schedPush(true)}
+function eligible(e,key){return tickets(e).filter(t=>svOf(t,e).includes(key))}
 function findTicket(id){for(const e of events()){const t=e.tickets[id];if(t&&!t.del)return{e,t}}return null}
-return{VERSION:4,S,LS,esc,rnd,fa2en,nz,toFa,okNid,sig,init,login,discover,verify,wipe,authLost,stop,start,sync,pullChecks,pullEvents,setStatus,events,tickets,
+return{VERSION:5,SERVICES,svName,svOf,pullServes,serveMap,servedOf,devServeCounts,markServe,eligible,S,LS,esc,rnd,fa2en,nz,toFa,okNid,sig,init,login,discover,verify,wipe,authLost,stop,start,sync,pullChecks,pullEvents,setStatus,events,tickets,
  newEvent,setMeta,delEvent,addTicket,addTickets,delTicket,delAll,resetEntry,resetAll,resetDev,devEntries,entryMap,entryOf,devices,markEntry,bump,setName,setAct,findTicket,mergeEvent,b64,unb64,ONLINE_MS}
 })();

@@ -1257,8 +1257,8 @@ make:function(){for(var t=Math.max(1,type);t<=40;t++){try{var c=new QRCode(t,EC[
 getModuleCount:function(){return q.getModuleCount()},isDark:function(r,c){return q.isDark(r,c)},
 createDataURL:function(cell,margin){var n=q.getModuleCount(),s=(n+margin*2)*cell,cv=document.createElement("canvas");cv.width=cv.height=s;var x=cv.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,s,s);x.fillStyle="#000";
 for(var r=0;r<n;r++)for(var c=0;c<n;c++)if(q.isDark(r,c))x.fillRect((c+margin)*cell,(r+margin)*cell,cell,cell);return cv.toDataURL("image/png")}};return o}})();</script>
-<script src="core.js?v=4"></script>
-<script>if(typeof TK==='undefined'||!TK.VERSION||TK.VERSION<4){document.addEventListener('DOMContentLoaded',()=>{document.body.innerHTML='<div style="padding:24px;font:16px Tahoma;direction:rtl;line-height:2">⚠️ فایل <b>core.js</b> این برنامه قدیمی است. فایل core.js را از بسته‌ی جدید جایگزین کنید (در هر سه مخزن یکسان است) و صفحه را دوباره باز کنید.</div>'})}</script>
+<script src="core.js?v=5"></script>
+<script>if(typeof TK==='undefined'||!TK.VERSION||TK.VERSION<5){document.addEventListener('DOMContentLoaded',()=>{document.body.innerHTML='<div style="padding:24px;font:16px Tahoma;direction:rtl;line-height:2">⚠️ فایل <b>core.js</b> این برنامه قدیمی است. فایل core.js را از بسته‌ی جدید جایگزین کنید (در هر سه مخزن یکسان است) و صفحه را دوباره باز کنید.</div>'})}</script>
 
 <style>
 :root{--p:#1e3a8a;--p2:#1e3a8a;--bg:#f1f5f4;--card:#fff;--tx:#0f172a;--mu:#64748b;--ln:#e2e8f0;--ok:#16a34a;--er:#dc2626;--wa:#d97706}
@@ -1299,6 +1299,7 @@ nav a{flex:1;text-align:center;padding:9px 0 7px;font-size:12px;color:var(--mu);
 .empty{text-align:center;color:var(--mu);padding:14px;font-size:14px}
 @page{size:A4;margin:10mm}
 @media print{body{background:#fff;padding:0}header,main,nav,#toast,#login{display:none!important}#sheet{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4mm}#sheet img{width:100%;break-inside:avoid}}
+.svg{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}.svg label{background:#f1f5f9;border-radius:10px;padding:7px 10px;font-size:14px;cursor:pointer;display:flex;gap:5px;align-items:center}.svg input{width:auto;margin:0}.svg label.on{background:#dbeafe}
 </style></head><body>
 <header><span id="hl"></span><b>صدور بلیت</b><span id="st"></span><button onclick="doSync()" title="همگام‌سازی">🔄</button></header>
 
@@ -1326,6 +1327,7 @@ nav a{flex:1;text-align:center;padding:9px 0 7px;font-size:12px;color:var(--mu);
 <section id="pi"><h3>صدور بلیت</h3>
 <div class="row"><input id="fn" placeholder="نام"><input id="ln" placeholder="نام خانوادگی"></div>
 <input id="nid" placeholder="کد ملی" inputmode="numeric" maxlength="10">
+<details style="margin:4px 0 8px"><summary>🍽 پذیرایی این بلیت</summary><div id="svtix" class="svg"></div></details>
 <div class="row"><button onclick="addTicket()">➕ ثبت بلیت و ارسال</button><button class="g" onclick="printAll()">🖨 چاپ همه</button></div></section>
 <section id="lst"><div class="chips"><button data-f="all" class="on">همه</button><button data-f="in">وارد شده</button><button data-f="out">وارد نشده</button></div>
 <input id="q" placeholder="جستجو…" oninput="render()"><small class="hint">برای ارسال دوباره‌ی بلیت، روی نام بزنید.</small><div id="list"></div></section>
@@ -1336,6 +1338,7 @@ nav a{flex:1;text-align:center;padding:9px 0 7px;font-size:12px;color:var(--mu);
 <div id="newev" style="display:none;margin-top:8px"><input id="nn" placeholder="نام رویداد"><div class="row"><input id="nd" placeholder="تاریخ مراسم (مثلاً ۱۴۰۵/۰۲/۱۰)"><input id="nt" type="time"></div>
 <div class="row"><button onclick="makeEvent()">✅ ایجاد</button><button class="g" onclick="$('#newev').style.display='none'">انصراف</button></div></div>
 <div id="evinfo" style="margin-top:8px"><div class="row"><input id="date" placeholder="تاریخ مراسم" oninput="metaChg()"><input id="time" type="time" oninput="metaChg()"></div>
+<label class="hint">🍽 پذیرایی پیش‌فرض این رویداد (برای بلیت‌های جدید، روی بلیت چاپ می‌شود)</label><div id="svdef" class="svg"></div>
 <label class="hint">قوانین و مقررات (اختیاری — چند جمله؛ روی بلیت، ریز زیر لوگو چاپ می‌شود)</label><textarea id="rules" maxlength="500" style="direction:rtl;font-size:14px;min-height:90px" placeholder="مثلاً: ورود با بلیت فقط یک‌بار مجاز است. …" oninput="metaChg()"></textarea>
 <button class="r" style="width:100%;margin-top:6px" onclick="delAll()">🧹 حذف همه‌ی بلیت‌های این رویداد</button></div></section>
 <section><h3>🔐 اتصال و توکن</h3><p class="hint" id="conn"></p>
@@ -1385,6 +1388,10 @@ function makeEvent(){const name=$('#nn').value.trim();if(!name)return toast('ن�
 async function delEvent(){const e=cur();if(!e)return;if(!await ask('رویداد «'+e.title+'» و همه‌ی بلیت‌هایش برای همه‌ی دستگاه‌ها حذف شود؟'))return;
  TK.delEvent(e.eid);active=null;autoSel();render();toast('رویداد حذف شد')}
 async function delAll(){const e=cur();if(!e)return;const n=TK.tickets(e).length;if(!n)return;if(!await ask('همه‌ی '+toFa(n)+' بلیت این رویداد حذف شود؟'))return;TK.delAll(e.eid);render();toast('همه‌ی بلیت‌ها حذف شد')}
+let svKey='';
+function svBox(id,sel,cb){const b=$('#'+id);b.innerHTML=TK.SERVICES.map(s=>`<label class="${sel.includes(s.k)?'on':''}"><input type="checkbox" value="${s.k}" ${sel.includes(s.k)?'checked':''}>${s.i} ${s.n}</label>`).join('');b.onchange=()=>{b.querySelectorAll('label').forEach(l=>l.classList.toggle('on',l.firstChild.checked));cb&&cb()}}
+const svPick=id=>[...$('#'+id).querySelectorAll('input:checked')].map(i=>i.value);
+function svSync(e){const k=e?e.eid+'|'+(e.svc||[]).join():'';if(k===svKey)return;svKey=k;const d=e&&e.svc||[];svBox('svdef',d,()=>{const c=cur();if(c)TK.setMeta(c.eid,{svc:svPick('svdef')})});svBox('svtix',d)}
 function metaChg(){const e=cur();if(e)TK.setMeta(e.eid,{date:$('#date').value,time:$('#time').value,rules:$('#rules').value})}
 
 /* ---------- بلیت ---------- */
@@ -1393,7 +1400,7 @@ async function addTicket(){const e=cur();if(!e)return toast('اول یک روی�
  if(!fn||!ln)return toast('نام و نام خانوادگی را وارد کنید');
  if(!okNid(nid)&&!await ask('کد ملی معتبر به نظر نمی‌رسد. ادامه می‌دهید؟'))return;
  if(TK.tickets(e).some(t=>t.nid===nid)&&!await ask('این کد ملی قبلاً ثبت شده. ادامه؟'))return;
- const id=rnd(10),t={id,fn,ln,nid,sig:await TK.sig(e.secret,id)};TK.addTicket(e.eid,t);
+ const id=rnd(10),t={id,fn,ln,nid,sv:svPick('svtix'),sig:await TK.sig(e.secret,id)};TK.addTicket(e.eid,t);
  $('#fn').value=$('#ln').value=$('#nid').value='';render();await shareTicket(t,e)}
 async function delTicket(id){const e=cur();if(e&&await ask('این بلیت حذف شود؟ (دیگر اعتبار ندارد)')){TK.delTicket(e.eid,id);render()}}
 const FONT='Vazirmatn,"Noto Sans Arabic","Noto Naskh Arabic",Tahoma,Arial,sans-serif';
@@ -1421,6 +1428,7 @@ async function renderTicket(t,e){
  line(x,t.fn+' '+t.ln,cx,470,mw,62,'bold');
  line(x,'کد ملی: '+toFa(t.nid),cx,555,mw,40,'normal');
  x.direction='ltr';line(x,'No. '+t.id.toUpperCase(),cx,640,mw,32,'normal','#555');
+ {const nm=TK.svOf(t,e).map(TK.svName);if(nm.length){x.direction='rtl';const r1=nm.slice(0,4).join('، '),r2=nm.slice(4).join('، ');line(x,'پذیرایی: '+r1,cx,r2?692:705,mw,30,'normal','#222');if(r2)line(x,r2,cx,732,mw,30,'normal','#222')}}
  const q=qrcode(0,'M');q.addData(t.id+'.'+t.sig);q.make();const n=q.getModuleCount(),cell=Math.floor(390/(n+4)),sz=cell*(n+4),ox=1360-sz/2,oy=(H-sz)/2;
  x.fillStyle='#fff';x.fillRect(ox,oy,sz,sz);x.fillStyle='#000';
  for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))x.fillRect(ox+(k+2)*cell,oy+(r+2)*cell,cell,cell);
@@ -1449,19 +1457,19 @@ window.onafterprint=()=>{$('#sheet').innerHTML=''};
 
 /* ---------- نمایش ---------- */
 function setTab(t){tab=t;['tix','set'].forEach(x=>{$('#tab-'+x).style.display=x===t?'':'none'});document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.t===t));
- $('#evbar').style.display=t==='set'?'none':'';render()}
+ $('#evbar').style.display='';render()}
 $('#nav').onclick=e=>{const a=e.target.closest('a');if(a)setTab(a.dataset.t)};
 document.querySelector('.chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;filt=b.dataset.f;document.querySelectorAll('.chips button').forEach(x=>x.classList.toggle('on',x===b));render()};
 function render(){if($('#app').style.display==='none')return;autoSel();const sel=$('#evsel'),L=TK.events(),e=cur();
  sel.innerHTML=L.map(x=>`<option value="${esc(x.eid)}" ${e&&x.eid===e.eid?'selected':''}>${esc(x.title)}${x.date?' — '+esc(toFa(x.date)):''}</option>`).join('')||'<option>— رویدادی وجود ندارد —</option>';
  sel.disabled=!L.length;$('#delev').disabled=!e;$('#evinfo').style.display=e?'':'none';$('#pi').style.display=e?'':'none';
- const M=e?TK.entryMap(e.eid):new Map(),T=TK.tickets(e),u=T.filter(t=>M.has(t.id)).length;
+ svSync(e);const M=e?TK.entryMap(e.eid):new Map(),T=TK.tickets(e),u=T.filter(t=>M.has(t.id)).length;
  $('#s1').textContent=toFa(T.length);$('#s2').textContent=toFa(u);$('#s3').textContent=toFa(T.length-u);
  if(e)[['date',e.date],['time',e.time],['rules',e.rules]].forEach(([k,v])=>{const x=$('#'+k);if(x&&document.activeElement!==x)x.value=v||''});
  
  const q=nz($('#q').value.trim());
  const F=T.filter(t=>(!q||nz(t.fn+' '+t.ln+t.nid).includes(q))&&(filt==='all'||(filt==='in')===M.has(t.id)));
- $('#list').innerHTML=F.map(t=>{const x=M.get(t.id);return `<div class="t"><div class="nm" data-a="share" data-id="${esc(t.id)}"><b>📤 ${esc(t.fn)} ${esc(t.ln)}</b><small>${esc(toFa(t.nid))}</small></div>${x?`<span class="bd in">✅ ${hm(x.at)}</span>`:'<span class="bd out">وارد نشده</span>'}<button class="r sm" data-a="del" data-id="${esc(t.id)}">حذف</button></div>`}).join('')||'<div class="empty">'+(T.length?'موردی پیدا نشد':'بلیتی ثبت نشده')+'</div>';
+ $('#list').innerHTML=F.map(t=>{const x=M.get(t.id);return `<div class="t"><div class="nm" data-a="share" data-id="${esc(t.id)}"><b>📤 ${esc(t.fn)} ${esc(t.ln)}</b><small>${esc(toFa(t.nid))}${TK.svOf(t,e).length?' · '+esc(TK.svOf(t,e).map(TK.svName).join('، ')):''}</small></div>${x?`<span class="bd in">✅ ${hm(x.at)}</span>`:'<span class="bd out">وارد نشده</span>'}<button class="r sm" data-a="del" data-id="${esc(t.id)}">حذف</button></div>`}).join('')||'<div class="empty">'+(T.length?'موردی پیدا نشد':'بلیتی ثبت نشده')+'</div>';
  updStatus(TK.S.status,TK.S.msg)}
 $('#list').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const id=b.dataset.id,a=b.dataset.a;
  if(a==='del')delTicket(id);else{const ev=cur(),t=ev&&ev.tickets[id];if(t)shareTicket(t,ev)}};
