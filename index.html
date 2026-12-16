@@ -1334,16 +1334,15 @@ nav a{flex:1;text-align:center;padding:9px 0 7px;font-size:12px;color:var(--mu);
 </div>
 
 <div id="tab-set" style="display:none">
-<section><h3>رویداد</h3><div class="row"><button onclick="newEvent()">➕ رویداد جدید</button><button class="r" id="delev" onclick="delEvent()">🗑 حذف رویداد</button></div>
-<div id="newev" style="display:none;margin-top:8px"><input id="nn" placeholder="نام رویداد"><div class="row"><input id="nd" placeholder="تاریخ مراسم (مثلاً ۱۴۰۵/۰۲/۱۰)"><input id="nt" type="time"></div>
-<div class="row"><button onclick="makeEvent()">✅ ایجاد</button><button class="g" onclick="$('#newev').style.display='none'">انصراف</button></div></div>
+<section><h3>رویداد</h3><div class="row"><button class="r" id="delev" onclick="delEvent()">🗑 حذف رویداد</button></div>
+
 <div id="evinfo" style="margin-top:8px"><div class="row"><input id="date" placeholder="تاریخ مراسم" oninput="metaChg()"><input id="time" type="time" oninput="metaChg()"></div>
 <label class="hint">🍽 پذیرایی پیش‌فرض این رویداد (برای بلیت‌های جدید، روی بلیت چاپ می‌شود)</label><div id="svdef" class="svg"></div>
 <label class="hint">قوانین و مقررات (اختیاری — چند جمله؛ روی بلیت، ریز زیر لوگو چاپ می‌شود)</label><textarea id="rules" maxlength="500" style="direction:rtl;font-size:14px;min-height:90px" placeholder="مثلاً: ورود با بلیت فقط یک‌بار مجاز است. …" oninput="metaChg()"></textarea>
 <button class="r" style="width:100%;margin-top:6px" onclick="delAll()">🧹 حذف همه‌ی بلیت‌های این رویداد</button></div></section>
 <section><h3>🔐 اتصال و توکن</h3><p class="hint" id="conn"></p>
 <p class="hint">همین توکن را در برنامه‌ی کنترل و برنامه‌ی مادر هم وارد کنید. اگر توکن را در GitHub حذف کنید، همه‌ی برنامه‌ها خودکار قفل می‌شوند و اطلاعات از گوشی‌ها پاک می‌شود.</p>
-<div class="row"><button class="o" onclick="showTok()">👁 نمایش / کپی توکن</button><button class="r" onclick="doWipe()">🚪 خروج از این گوشی</button></div></section>
+<div class="row"><button class="r" onclick="doWipe()">🚪 خروج از این گوشی</button></div></section>
 </div>
 </main>
 <nav id="nav"><a data-t="tix" class="on"><span>🎫</span>بلیت‌ها</a><a data-t="set"><span>⚙️</span>تنظیمات</a></nav>
@@ -1372,8 +1371,7 @@ async function doLogin(){const m=$('#msg');m.className='msg';m.textContent='در
  try{await TK.login($('#tok').value,$('#advrepo').value);$('#tok').value='';m.textContent='';enterApp()}catch(e){m.className='msg err';m.textContent=e.message}$('#bgo').disabled=false}
 function doSync(){toast('در حال همگام‌سازی…');TK.sync()}
 async function doWipe(){if(!await ask('از این گوشی خارج می‌شوید و توکن و اطلاعات ذخیره‌شده‌ی همین گوشی پاک می‌شود. (اطلاعات روی GitHub می‌ماند)'))return;TK.wipe();active=null;showLogin()}
-async function showTok(){if(!await ask('توکن نمایش داده می‌شود. آن را فقط برای برنامه‌ی کنترل خودتان استفاده کنید.'))return;const t=TK.S.creds&&TK.S.creds.t;if(!t)return;
- try{await navigator.clipboard.writeText(t);toast('توکن کپی شد')}catch(e){prompt('توکن:',t)}}
+
 function enterApp(){$('#login').style.display='none';$('#nav').style.display='flex';$('#app').style.display='block';TK.S.onChange=render;TK.S.onStatus=updStatus;TK.S.onAuthLost=m=>{active=null;showLogin(m)};
  autoSel();$('#conn').textContent='متصل به مخزن: '+TK.S.creds.o+'/'+TK.S.creds.r;updStatus(TK.S.status,TK.S.msg);setTab(tab);TK.start()}
 function updStatus(s,m){const n=TK.S.dirty.size,mp={ok:'🟢 همگام',syncing:'🟡 در حال ارسال…',offline:'🔴 آفلاین',auth:'⛔ '+m,error:'🟠 '+m,idle:'⏳'};
@@ -1382,9 +1380,7 @@ function updStatus(s,m){const n=TK.S.dirty.size,mp={ok:'🟢 همگام',syncing
 /* ---------- رویدادها ---------- */
 function autoSel(){if(!cur()){const L=TK.events();active=L.length?L[L.length-1].eid:null;TK.LS('tk-active',active)}}
 function selEvent(id){if(TK.S.data[id]){active=id;TK.LS('tk-active',id);render()}}
-function newEvent(){$('#nn').value=$('#nd').value=$('#nt').value='';$('#newev').style.display='block';$('#nn').focus()}
-function makeEvent(){const name=$('#nn').value.trim();if(!name)return toast('نام رویداد را وارد کنید');
- active=TK.newEvent({title:name,date:$('#nd').value.trim(),time:$('#nt').value});TK.LS('tk-active',active);$('#newev').style.display='none';render();toast('رویداد ساخته شد')}
+
 async function delEvent(){const e=cur();if(!e)return;if(!await ask('رویداد «'+e.title+'» و همه‌ی بلیت‌هایش برای همه‌ی دستگاه‌ها حذف شود؟'))return;
  TK.delEvent(e.eid);active=null;autoSel();render();toast('رویداد حذف شد')}
 async function delAll(){const e=cur();if(!e)return;const n=TK.tickets(e).length;if(!n)return;if(!await ask('همه‌ی '+toFa(n)+' بلیت این رویداد حذف شود؟'))return;TK.delAll(e.eid);render();toast('همه‌ی بلیت‌ها حذف شد')}
