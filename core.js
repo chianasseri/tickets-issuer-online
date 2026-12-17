@@ -14,7 +14,8 @@ const svOf=(t,e)=>Array.isArray(t.sv)?t.sv:((e&&e.svc)||[]);
 const isDev=()=>ROLE==='check'||ROLE==='food';
 let ROLE='mother';
 const LS=(k,v)=>{try{if(v===undefined){const s=localStorage.getItem(k);return s==null?null:JSON.parse(s)}if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v))}catch(e){}return null};
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&','<':'<','>':'>','"':'&quot;',"'":'&#39;'}[c]));
+/* ---- ابزار ---- */
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rnd=n=>{const a=new Uint8Array(n);crypto.getRandomValues(a);return[...a].map(x=>'abcdefghjkmnpqrstuvwxyz23456789'[x%31]).join('')};
 const fa2en=s=>String(s).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
 const nz=s=>fa2en(s).replace(/ي/g,'ی').replace(/ك/g,'ک').toLowerCase();
@@ -27,6 +28,7 @@ function unb64(s){const r=atob(s),b=new Uint8Array(r.length);for(let i=0;i<r.len
 const now=()=>Date.now();
 const canon=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.keys(v).sort().reduce((r,x)=>(r[x]=v[x],r),{}):v);
 
+/* ---- وضعیت ---- */
 const S={creds:LS('tk-creds'),data:LS('tk-data')||{},shas:LS('tk-shas')||{},checks:LS('tk-checks')||{},cshas:LS('tk-cshas')||{},
  pres:LS('tk-pres')||{},serves:LS('tk-serves')||{},sshas:LS('tk-sshas')||{},pshas:LS('tk-pshas')||{},dirty:new Set(LS('tk-dirty')||[]),mine:null,mineDirty:!!LS('tk-minedirty'),msha:LS('tk-msha')||{c:'',p:''},
  last:LS('tk-last')||0,status:'idle',msg:'',onChange(){},onStatus(){},onAuthLost(){}};
@@ -37,6 +39,7 @@ function init(role){ROLE=role;
  if(role==='check'||role==='food'){let m=LS('tk-mine');if(!m||!m.dev){m={dev:LS('tk-dev')||rnd(10),name:'',act:'',ev:{},sv:{},st:{ok:0,dup:0,bad:0}}}
   LS('tk-dev',m.dev);m.ev=m.ev||{};m.sv=m.sv||{};m.st=m.st||{ok:0,dup:0,bad:0};S.mine=m}}
 
+/* ---- GitHub ---- */
 const apiBase=()=>LS('tk-api')||'https://api.github.com';
 const ET={},LIST={};
 async function gh(method,path,body,o){o=o||{};const c=o.creds||S.creds;
@@ -51,6 +54,7 @@ const repo=c=>'/repos/'+encodeURIComponent((c||S.creds).o)+'/'+encodeURIComponen
 function httpErr(r){const m=(r.j&&r.j.message)||'',e=new Error('HTTP '+r.s+(m?': '+m:''));e.http=r.s;e.rate=r.s===429||/rate limit|abuse|secondary/i.test(m);
  if(r.s===401||r.s===404||(r.s===403&&!e.rate))e.auth=true;if(r.s===401)e.dead='توکن حذف یا باطل شده است.';
  else if(r.s===403||r.s===404)e.dead='دسترسی توکن به مخزن گرفته شده یا کافی نیست.';return e}
+/* فهرست یک پوشه (با ETag تا درخواست بی‌تغییر هزینه‌ی سهمیه نداشته باشد). null = پوشه وجود ندارد */
 async function list(dir){const p=repo()+'/contents/'+dir,r=await gh('GET',p,null,{etag:true});
  if(r.s===304)return LIST[p]||[];if(r.s===404)return null;
  if(r.s!==200||!Array.isArray(r.j))throw httpErr(r);LIST[p]=r.j;return r.j}
@@ -59,6 +63,7 @@ async function getJson(path){const g=await gh('GET',path);if(g.s!==200)return nu
   const r=await gh('GET',path,null,{raw:true});return r.s===200?JSON.parse(r.j):null}catch(e){return null}}
 async function putJson(path,obj,sha){const body={message:'update',content:b64(enc.encode(JSON.stringify(obj)))};if(sha)body.sha=sha;return gh('PUT',path,body)}
 
+/* بررسی اتصال: مخزن باید خصوصی باشد و نوشتن ممکن باشد */
 async function discover(t){const cr={t};let u;
  try{u=await gh('GET','/user',null,{creds:cr})}catch(e){throw new Error('شبکه در دسترس نیست. اینترنت را بررسی کنید.')}
  if(u.s===401)throw new Error('توکن نامعتبر است یا حذف شده.');if(u.s!==200)throw new Error('خطای GitHub: '+u.s);
@@ -66,7 +71,7 @@ async function discover(t){const cr={t};let u;
  if(L.s===200&&Array.isArray(L.j)){const f=L.j.find(x=>x.name===REPO);if(f)return{o:f.owner.login,r:f.name,t}}
  const g=await gh('GET','/repos/'+encodeURIComponent(u.j.login)+'/'+REPO,null,{creds:cr});
  if(g.s===200)return{o:u.j.login,r:REPO,t};
- throw new Error('مخزن «'+REPO+'» با این توکن پیدا نشد.')}
+ throw new Error('مخزن «'+REPO+'» با این توکن پیدا نشد. توکن باید به همین مخزن دسترسی داشته باشد (یا در «پیشرفته» نام کامل مخزن را بنویسید).')}
 async function verify(c){let r;try{r=await gh('GET',repo(c),null,{creds:c})}catch(e){return{ok:false,why:'شبکه در دسترس نیست. اینترنت را بررسی کنید.'}}
  if(r.s===401)return{ok:false,why:'توکن نامعتبر است یا حذف شده.'};
  if(r.s===404||r.s===403)return{ok:false,why:'مخزن پیدا نشد یا توکن به آن دسترسی ندارد.'};
@@ -78,7 +83,7 @@ async function verify(c){let r;try{r=await gh('GET',repo(c),null,{creds:c})}catc
  else{const dev=S.mine.dev;let sha;try{const g=await gh('GET',base+'presence/'+dev+'.json',null,{creds:c});if(g.s===200)sha=g.j.sha}catch(e){}
   const body={message:'hello',content:b64(enc.encode(JSON.stringify({dev,name:S.mine.name||'',kind:ROLE,seen:now(),st:S.mine.st})))};if(sha)body.sha=sha;w=await gh('PUT',base+'presence/'+dev+'.json',body,{creds:c});
   if(w.s===200||w.s===201)S.msha.p=w.j.content.sha}
- if(w.s!==200&&w.s!==201)return{ok:false,why:'توکن اجازه‌ی نوشتن ندارد. (HTTP '+w.s+')'};
+ if(w.s!==200&&w.s!==201)return{ok:false,why:'توکن اجازه‌ی نوشتن ندارد. دسترسی Contents باید «Read and write» باشد. (HTTP '+w.s+')'};
  return{ok:true}}
 function resetData(){S.data={};S.shas={};S.checks={};S.cshas={};S.pres={};S.pshas={};S.serves={};S.sshas={};S.dirty=new Set();S.msha={c:'',p:''};S.last=0;
  if(S.mine){S.mine.ev={};S.mine.sv={};S.mine.st={ok:0,dup:0,bad:0};S.mineDirty=false}Object.keys(ET).forEach(k=>delete ET[k]);persist()}
@@ -92,8 +97,10 @@ function stop(){clearInterval(timer);timer=null;clearTimeout(ftm)}
 function wipe(){stop();S.creds=null;for(const k of['tk-creds','tk-data','tk-shas','tk-checks','tk-cshas','tk-pres','tk-pshas','tk-serves','tk-sshas','tk-dirty','tk-mine','tk-minedirty','tk-msha','tk-last','tk-repo','tk-active'])LS(k,null);
  S.data={};S.shas={};S.checks={};S.cshas={};S.pres={};S.pshas={};S.serves={};S.sshas={};S.dirty=new Set();S.mineDirty=false;S.msha={c:'',p:''};S.last=0;
  if(isDev()){const d=LS('tk-dev')||rnd(10);S.mine={dev:d,name:'',act:'',ev:{},sv:{},st:{ok:0,dup:0,bad:0}}}Object.keys(ET).forEach(k=>delete ET[k])}
+/* دسترسی قطع شد (توکن حذف/باطل شد): همه‌چیز از این گوشی پاک می‌شود */
 function authLost(msg){wipe();S.onAuthLost(msg||'دسترسی توکن قطع شد.')}
 
+/* ---- ادغام رویداد (فقط مادر روی آن می‌نویسد؛ ادغام برای هم‌زمانی چند گوشیِ مادر) ---- */
 function mergeEvent(a,b){if(!a)return b;if(!b)return a;const p=(a.mu||0)>=(b.mu||0)?a:b;
  const m=Object.assign({},p,{eid:a.eid,secret:a.secret||b.secret,mu:p.mu||0,created:Math.min(a.created||Infinity,b.created||Infinity),updated:Math.max(a.updated||0,b.updated||0),deleted:!!(a.deleted||b.deleted),ra:Math.max(a.ra||0,b.ra||0),rd:{},tickets:{}});
  for(const d of new Set([...Object.keys(a.rd||{}),...Object.keys(b.rd||{})]))m.rd[d]=Math.max((a.rd||{})[d]||0,(b.rd||{})[d]||0);
@@ -102,6 +109,7 @@ function mergeEvent(a,b){if(!a)return b;if(!b)return a;const p=(a.mu||0)>=(b.mu|
   const t=Object.assign({},x,y,{ru:Math.max(x.ru||0,y.ru||0)});if(x.del||y.del)t.del=1;m.tickets[id]=t}
  return m}
 
+/* ---- دریافت ---- */
 async function pullEvents(){const l=await list('events');if(l===null)return;let ch=false;const seen=new Set();
  for(const f of l){if(!/^[a-z0-9]{4,20}\.json$/.test(f.name))continue;const eid=f.name.slice(0,-5);seen.add(eid);if(S.shas[eid]===f.sha)continue;
   const ev=await getJson(repo()+'/contents/events/'+f.name);if(!ev||ev.eid!==eid||typeof ev.secret!=='string'||typeof ev.tickets!=='object')continue;
@@ -122,6 +130,7 @@ async function pullPres(){const l=await list('presence');if(l===null)return;let 
   const d=await getJson(repo()+'/contents/presence/'+f.name);if(!d||d.dev!==dev)continue;S.pres[dev]=d;S.pshas[dev]=f.sha;ch=true}
  persist();if(ch)S.onChange()}
 
+/* ---- ارسال: مادر ← رویدادها ---- */
 async function pushEvent(eid){const R=repo();for(let a=0;a<5;a++){const ev=S.data[eid];if(!ev)return;
   const r=await putJson(R+'/contents/events/'+eid+'.json',ev,S.shas[eid]);
   if(r.s===200||r.s===201){S.shas[eid]=r.j.content.sha;return}
@@ -130,6 +139,7 @@ async function pushEvent(eid){const R=repo();for(let a=0;a<5;a++){const ev=S.dat
   throw httpErr(r)}
  throw new Error('تداخل در ذخیره؛ کمی بعد دوباره تلاش می‌شود')}
 async function flushEvents(){for(const eid of [...S.dirty]){S.dirty.delete(eid);try{await pushEvent(eid)}catch(e){S.dirty.add(eid);persist();throw e}}persist()}
+/* ---- ارسال: کنترل ← ورودها و حضور ---- */
 async function putMine(kind,obj){const R=repo(),dev=S.mine.dev,path=R+'/contents/'+(kind==='c'?(ROLE==='food'?'serves':'checks'):'presence')+'/'+dev+'.json';
  let r=await putJson(path,obj,S.msha[kind]||undefined);
  if(r.s===409||r.s===422){const g=await gh('GET',path);r=await putJson(path,obj,g.s===200?g.j.sha:undefined)}
@@ -139,6 +149,7 @@ async function flushMine(force){const m=S.mine;
  if(S.mineDirty){const fd=ROLE==='food'?'sv':'ev',snap=canon(m[fd]);await putMine('c',ROLE==='food'?{dev:m.dev,name:m.name,sv:m.sv}:{dev:m.dev,name:m.name,ev:m.ev});if(canon(m[fd])===snap)S.mineDirty=false;persist()}
  if(force||now()-lastPres>55000){await putMine('p',{dev:m.dev,name:m.name,kind:ROLE,act:m.act||'',seen:now(),st:m.st});lastPres=now();persist()}}
 
+/* ---- چرخه‌ی همگام‌سازی ---- */
 let busy=false,rerun=false,slow=false,timer=null,ftm=null;
 function fail(e){slow=!!(e&&e.rate);
  if(e&&e.auth)return authLost(e.dead);
@@ -162,24 +173,23 @@ function start(){stop();if(!S.creds)return;cycle(isDev()?'first':'full');timer=s
 addEventListener('online',()=>{if(S.creds)cycle('full')});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.creds)cycle('full')});
 
+/* ---- عملیات روی داده (مادر) ---- */
 function touch(eid,fast){const e=S.data[eid];e.updated=now();S.dirty.add(eid);persist();S.onChange();schedPush(fast)}
 const events=()=>Object.values(S.data).filter(e=>e&&!e.deleted).sort((a,b)=>(a.created||0)-(b.created||0));
 const tickets=e=>e?Object.values(e.tickets||{}).filter(t=>!t.del).sort((a,b)=>(a.ts||0)-(b.ts||0)):[];
-function newEvent(o){
-  if(ROLE!=='mother') throw new Error('فقط برنامه‌ی مادر می‌تواند رویداد بسازد');
-  const eid=rnd(8);
-  S.data[eid]={eid,title:o.title,date:o.date||'',time:o.time||'',secret:rnd(32),created:now(),mu:now(),updated:now(),deleted:false,tickets:{}};
-  touch(eid);return eid
-}
+function newEvent(o){const eid=rnd(8);S.data[eid]={eid,title:o.title,date:o.date||'',time:o.time||'',secret:rnd(32),created:now(),mu:now(),updated:now(),deleted:false,tickets:{}};touch(eid);return eid}
 function setMeta(eid,m){Object.assign(S.data[eid],m,{mu:now()});touch(eid)}
 function delEvent(eid){const e=S.data[eid];e.deleted=true;e.tickets={};touch(eid)}
 function addTicket(eid,t){t.ts=now();S.data[eid].tickets[t.id]=t;touch(eid)}
 function addTickets(eid,arr){const e=S.data[eid],t0=now();arr.forEach((t,i)=>{t.ts=t0+i;e.tickets[t.id]=t});touch(eid,true)}
 function delTicket(eid,id){const t=S.data[eid].tickets[id];if(t){t.del=1;touch(eid)}}
 function delAll(eid){for(const t of Object.values(S.data[eid].tickets))t.del=1;touch(eid)}
+/* لغو ورودِ ثبت‌شده (فقط مادر): ورودهای قبل از این لحظه نادیده گرفته می‌شوند */
 function resetEntry(eid,id){const t=S.data[eid].tickets[id];if(t){t.ru=now();touch(eid,true)}}
+/* لغو همه‌ی ورودها / لغو ورودهای یک دستگاه کنترل (فقط مادر) */
 function resetAll(eid){S.data[eid].ra=now();touch(eid,true)}
 function resetDev(eid,dev){const e=S.data[eid];e.rd=e.rd||{};e.rd[dev]=now();touch(eid,true)}
+/* ---- ورودها (از همه‌ی دستگاه‌های کنترل) ---- */
 const okAt=(e,t,dev,at)=>at>(t.ru||0)&&at>(e.ra||0)&&at>((e.rd||{})[dev]||0);
 const srcs=()=>{const a=Object.values(S.checks);if(ROLE==='check'&&S.mine)a.push(S.mine);return a};
 const devName=d=>(d.name&&d.name.trim())||(S.pres[d.dev]&&S.pres[d.dev].name)||('دستگاه '+String(d.dev).slice(0,4));
@@ -194,6 +204,7 @@ function devices(){const L={};for(const d of Object.values(S.pres))L[d.dev]={dev
  for(const d of Object.values(S.serves))if(!L[d.dev])L[d.dev]={dev:d.dev,name:d.name||'',kind:'food',seen:0,act:'',st:{ok:0,dup:0,bad:0}};
  for(const d of Object.values(S.checks))if(!L[d.dev])L[d.dev]={dev:d.dev,name:d.name||'',kind:'check',seen:0,act:'',st:{ok:0,dup:0,bad:0}};
  return Object.values(L).map(x=>Object.assign(x,{online:now()-x.seen<ONLINE_MS,name:x.name||devName({dev:x.dev})})).sort((a,b)=>(b.online-a.online)||(b.seen-a.seen))}
+/* ---- عملیات روی داده (کنترل) ---- */
 function markEntry(eid,id){const m=S.mine;(m.ev[eid]=m.ev[eid]||{})[id]=now();S.mineDirty=true;persist();S.onChange();schedPush(true)}
 function bump(k){S.mine.st[k]=(S.mine.st[k]||0)+1;persist()}
 function setName(n){S.mine.name=n.trim();S.mineDirty=true;persist();schedPush(true)}
@@ -206,10 +217,6 @@ function devServeCounts(eid,dev){const e=S.data[eid],d=S.serves[dev],r={};if(!e|
 function markServe(eid,key,id){const m=S.mine;m.sv[eid]=m.sv[eid]||{};m.sv[eid][key]=m.sv[eid][key]||{};m.sv[eid][key][id]=now();S.mineDirty=true;persist();S.onChange();schedPush(true)}
 function eligible(e,key){return tickets(e).filter(t=>svOf(t,e).includes(key))}
 function findTicket(id){for(const e of events()){const t=e.tickets[id];if(t&&!t.del)return{e,t}}return null}
-const allEvents=()=>Object.values(S.data).filter(e=>e&&e.eid).sort((a,b)=>(a.created||0)-(b.created||0));
-async function purgeEvent(eid){if(!/^[a-z0-9]{4,20}$/.test(eid))throw new Error('شناسه نامعتبر');const p=repo()+'/contents/events/'+eid+'.json';
- const g=await gh('GET',p);if(g.s!==404){if(g.s!==200)throw httpErr(g);const r=await gh('DELETE',p,{message:'purge',sha:g.j.sha});if(r.s!==200)throw httpErr(r)}
- delete S.data[eid];delete S.shas[eid];S.dirty.delete(eid);Object.keys(ET).forEach(k=>delete ET[k]);persist();S.onChange()}
-return{VERSION:6,allEvents,purgeEvent,SERVICES,svName,svOf,pullServes,serveMap,servedOf,devServeCounts,markServe,eligible,S,LS,esc,rnd,fa2en,nz,toFa,okNid,sig,init,login,discover,verify,wipe,authLost,stop,start,sync,pullChecks,pullEvents,setStatus,events,tickets,
+return{VERSION:5,SERVICES,svName,svOf,pullServes,serveMap,servedOf,devServeCounts,markServe,eligible,S,LS,esc,rnd,fa2en,nz,toFa,okNid,sig,init,login,discover,verify,wipe,authLost,stop,start,sync,pullChecks,pullEvents,setStatus,events,tickets,
  newEvent,setMeta,delEvent,addTicket,addTickets,delTicket,delAll,resetEntry,resetAll,resetDev,devEntries,entryMap,entryOf,devices,markEntry,bump,setName,setAct,findTicket,mergeEvent,b64,unb64,ONLINE_MS}
 })();
