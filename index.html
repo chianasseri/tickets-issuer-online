@@ -1257,7 +1257,7 @@ make:function(){for(var t=Math.max(1,type);t<=40;t++){try{var c=new QRCode(t,EC[
 getModuleCount:function(){return q.getModuleCount()},isDark:function(r,c){return q.isDark(r,c)},
 createDataURL:function(cell,margin){var n=q.getModuleCount(),s=(n+margin*2)*cell,cv=document.createElement("canvas");cv.width=cv.height=s;var x=cv.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,s,s);x.fillStyle="#000";
 for(var r=0;r<n;r++)for(var c=0;c<n;c++)if(q.isDark(r,c))x.fillRect((c+margin)*cell,(r+margin)*cell,cell,cell);return cv.toDataURL("image/png")}};return o}})();</script>
-<script src="core.js?v=5"></script>
+<script src="core.js?v=6"></script>
 <script>if(typeof TK==='undefined'||!TK.VERSION||TK.VERSION<5){document.addEventListener('DOMContentLoaded',()=>{document.body.innerHTML='<div style="padding:24px;font:16px Tahoma;direction:rtl;line-height:2">⚠️ فایل <b>core.js</b> این برنامه قدیمی است. فایل core.js را از بسته‌ی جدید جایگزین کنید (در هر سه مخزن یکسان است) و صفحه را دوباره باز کنید.</div>'})}</script>
 
 <style>
@@ -1319,7 +1319,7 @@ nav a{flex:1;text-align:center;padding:9px 0 7px;font-size:12px;color:var(--mu);
 </main>
 
 <main id="app" style="display:none">
-<section id="evbar"><select id="evsel" onchange="selEvent(this.value)"></select></section>
+<section id="evbar"><select id="evsel" onchange="selEvent(this.value)"></select><div id="evtot" class="hint" style="margin-top:6px;font-weight:700"></div></section>
 
 <div id="tab-mon" style="display:none"></div>
 <div id="tab-tix" style="display:none">
@@ -1334,8 +1334,7 @@ nav a{flex:1;text-align:center;padding:9px 0 7px;font-size:12px;color:var(--mu);
 </div>
 
 <div id="tab-set" style="display:none">
-<section><h3>رویداد</h3><div class="row"><button class="r" id="delev" onclick="delEvent()">🗑 حذف رویداد</button></div>
-<div id="evinfo" style="margin-top:8px"><div class="row"><input id="date" placeholder="تاریخ (از برنامه‌ی مادر)" readonly><input id="time" type="time" disabled></div>
+<section><h3>رویداد</h3><div id="evinfo" style="margin-top:8px"><div class="row"><input id="date" placeholder="تاریخ (از برنامه‌ی مادر)" readonly><input id="time" type="time" disabled></div>
 <p class="hint">🍽 پذیرایی‌های این رویداد را برنامه‌ی مادر تعیین می‌کند.</p><div id="svdef" class="svg" style="display:none"></div>
 <label class="hint">قوانین و مقررات (اختیاری — چند جمله؛ روی بلیت، ریز زیر لوگو چاپ می‌شود)</label><textarea id="rules" maxlength="500" style="direction:rtl;font-size:14px;min-height:90px" placeholder="مثلاً: ورود با بلیت فقط یک‌بار مجاز است. …" oninput="metaChg()"></textarea>
 <button class="r" style="width:100%;margin-top:6px" onclick="delAll()">🧹 حذف همه‌ی بلیت‌های این رویداد</button></div></section>
@@ -1381,8 +1380,6 @@ function selEvent(id){if(TK.S.data[id]){active=id;TK.LS('tk-active',id);render()
 function newEvent(){$('#nn').value=$('#nd').value=$('#nt').value='';$('#newev').style.display='block';$('#nn').focus()}
 function makeEvent(){const name=$('#nn').value.trim();if(!name)return toast('نام رویداد را وارد کنید');
  active=TK.newEvent({title:name,date:$('#nd').value.trim(),time:$('#nt').value});TK.LS('tk-active',active);$('#newev').style.display='none';render();toast('رویداد ساخته شد')}
-async function delEvent(){const e=cur();if(!e)return;if(!await ask('رویداد «'+e.title+'» و همه‌ی بلیت‌هایش برای همه‌ی دستگاه‌ها حذف شود؟'))return;
- TK.delEvent(e.eid);active=null;autoSel();render();toast('رویداد حذف شد')}
 async function delAll(){const e=cur();if(!e)return;const n=TK.tickets(e).length;if(!n)return;if(!await ask('همه‌ی '+toFa(n)+' بلیت این رویداد حذف شود؟'))return;TK.delAll(e.eid);render();toast('همه‌ی بلیت‌ها حذف شد')}
 const svAvail=()=>{const e=cur();return e&&Array.isArray(e.svl)?TK.SERVICES.filter(s=>e.svl.includes(s.k)):TK.SERVICES};
 let svKey='';
@@ -1459,9 +1456,9 @@ $('#nav').onclick=e=>{const a=e.target.closest('a');if(a)setTab(a.dataset.t)};
 document.querySelector('.chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;filt=b.dataset.f;document.querySelectorAll('.chips button').forEach(x=>x.classList.toggle('on',x===b));render()};
 function render(){if($('#app').style.display==='none')return;autoSel();const sel=$('#evsel'),L=TK.events(),e=cur();
  sel.innerHTML=L.map(x=>`<option value="${esc(x.eid)}" ${e&&x.eid===e.eid?'selected':''}>${esc(x.title)}${x.date?' — '+esc(toFa(x.date)):''}</option>`).join('')||'<option>— رویدادی وجود ندارد —</option>';
- sel.disabled=!L.length;$('#delev').disabled=!e;$('#evinfo').style.display=e?'':'none';$('#pi').style.display=e?'':'none';
+ sel.disabled=!L.length;$('#evinfo').style.display=e?'':'none';$('#pi').style.display=e?'':'none';
  svSync(e);const M=e?TK.entryMap(e.eid):new Map(),T=TK.tickets(e),u=T.filter(t=>M.has(t.id)).length;
- $('#s1').textContent=toFa(T.length);$('#s2').textContent=toFa(u);$('#s3').textContent=toFa(T.length-u);
+ $('#s1').textContent=toFa(T.length);$('#evtot').textContent='🎫 تعداد کل بلیت‌ها: '+toFa(T.length);$('#s2').textContent=toFa(u);$('#s3').textContent=toFa(T.length-u);
  if(e)[['date',e.date],['time',e.time],['rules',e.rules]].forEach(([k,v])=>{const x=$('#'+k);if(x&&document.activeElement!==x)x.value=v||''});
  
  const q=nz($('#q').value.trim());

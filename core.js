@@ -8,7 +8,7 @@
 const TK=(()=>{
 const enc=new TextEncoder(),dec=new TextDecoder();
 const REPO='tickets-data',ONLINE_MS=150000;
-const SERVICES=[{k:'food',en:'FOOD',n:'غذا',i:'🍽',c:'#b45309'},{k:'tea',en:'TEA',n:'چای',i:'🍵',c:'#15803d'},{k:'nescafe',en:'NESCAFE',n:'نسکافه',i:'☕',c:'#78350f'},{k:'fruit',en:'FRUIT',n:'میوه',i:'🍎',c:'#dc2626'},{k:'icecream',en:'ICE CREAM',n:'بستنی',i:'🍦',c:'#0891b2'},{k:'sweets',en:'SWEETS',n:'شیرینی',i:'🍪',c:'#c026d3'},{k:'dessert',en:'DESSERT',n:'دسر',i:'🍮',c:'#7c3aed'}];
+const SERVICES=[{k:'catering',en:'CATERING',n:'پذیرایی',i:'🍴',c:'#0f766e'},{k:'food',en:'FOOD',n:'غذا',i:'🍽',c:'#b45309'},{k:'tea',en:'TEA',n:'چای',i:'🍵',c:'#15803d'},{k:'nescafe',en:'NESCAFE',n:'نسکافه',i:'☕',c:'#78350f'},{k:'fruit',en:'FRUIT',n:'میوه',i:'🍎',c:'#dc2626'},{k:'icecream',en:'ICE CREAM',n:'بستنی',i:'🍦',c:'#0891b2'},{k:'sweets',en:'SWEETS',n:'شیرینی',i:'🍪',c:'#c026d3'},{k:'dessert',en:'DESSERT',n:'دسر',i:'🍮',c:'#7c3aed'}];
 const svName=k=>(SERVICES.find(x=>x.k===k)||{n:k}).n;
 const svOf=(t,e)=>Array.isArray(t.sv)?t.sv:((e&&e.svc)||[]);
 const isDev=()=>ROLE==='check'||ROLE==='food';
